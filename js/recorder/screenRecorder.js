@@ -1334,4 +1334,5 @@ module.exports = {
   registerIpcHandlers,
   unregisterIpcHandlers,
   setMainWindow,
+  resolveFfmpegPath,
 };

@@ -8,7 +8,8 @@
     "prebuild": "node scripts/prebuild.js",
     "build": "electron-builder",
     "prebuild:win": "node scripts/prebuild.js",
-    "build:win": "electron-builder --win"
+    "build:win": "electron-builder --win",
+    "gen:bgm": "node scripts/generate-ranking-bgm.js"
   },
   "keywords": [
     "developer",
@@ -43,7 +44,8 @@
     },
     "asarUnpack": [
       "node_modules/koffi/**",
-      "node_modules/ffmpeg-static/**"
+      "node_modules/ffmpeg-static/**",
+      "assets/ranking-bgm/**"
     ]
   }
 }

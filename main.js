@@ -5,7 +5,21 @@ const { execSync } = require('child_process');
 const axios = require('axios');
 const { TOOLS, SHORTCUT_MAP, SCREENSHOT_SHORTCUT } = require('./js/tools-config');
 const { setupPet, shutdownPet } = require('./js/pet/pet-manager');
-const { registerIpcHandlers: registerRecorderHandlers, setMainWindow: setRecorderMainWindow } = require('./js/recorder/screenRecorder');
+const { registerIpcHandlers: registerRecorderHandlers, setMainWindow: setRecorderMainWindow, resolveFfmpegPath } = require('./js/recorder/screenRecorder');
+const { registerFolderSizeHandlers } = require('./js/folder-size/folder-size');
+const { githubToRankingPayload } = require('./js/ranking/github-adapter');
+const { exportRankingVideo } = require('./js/ranking/export-video');
+const os = require('os');
+
+// 吞掉子进程管道关闭后的 write EOF，避免弹主进程崩溃框
+process.on('uncaughtException', (err) => {
+  const msg = String((err && err.message) || err);
+  if (err && (err.code === 'EPIPE' || err.code === 'EOF' || /write EOF|EPIPE|broken pipe/i.test(msg))) {
+    console.warn('[main] ignored pipe error:', msg);
+    return;
+  }
+  console.error('[main] uncaughtException:', err);
+});
 
 let mainWindow;
 let floatWindow;
@@ -40,8 +54,8 @@ let newsWebViewWindows = [];
 let newsReaderWindow = null;
 let newsReaderReady = false;
 let newsReaderQueue = [];
-let trendingReelWindow = null;
-let trendingReelPayload = null;
+let rankingReelWindow = null;
+let rankingReelPayload = null;
 
 const NEWS_CONFIG_FILE = path.join(
   (process.env.APPDATA || process.env.HOME || '.'),
@@ -512,6 +526,7 @@ app.whenReady().then(() => {
   });
 
   registerRecorderHandlers();
+  registerFolderSizeHandlers(ipcMain, dialog, () => mainWindow);
   createWindow();
   createFloatWindow();
   createTray();
@@ -1790,58 +1805,150 @@ async function fetchGithubHtml(url) {
   return resp.data;
 }
 
-// 竖屏 GitHub 趋势动画窗口（9:16，适合手机录屏）
-function openTrendingReel(payload) {
-  trendingReelPayload = payload || { items: [], sinceLabel: '今日', langLabel: 'AI' };
-  if (trendingReelWindow && !trendingReelWindow.isDestroyed()) {
-    if (trendingReelWindow.isMinimized()) trendingReelWindow.restore();
-    trendingReelWindow.focus();
-    trendingReelWindow.webContents.send('trending-reel-data', trendingReelPayload);
-    return;
+// 竖屏排名揭榜动画窗口（9:16，适合手机录屏）
+function looksLikeGithubPayload(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  if (payload.theme && Array.isArray(payload.items)) return false;
+  return Array.isArray(payload.items) && (payload.sinceLabel || payload.langLabel
+    || payload.items.some((it) => it && (it.stars != null || it.starsToday != null || it.author)));
+}
+
+function normalizeRankingPayload(payload) {
+  if (looksLikeGithubPayload(payload)) return githubToRankingPayload(payload);
+  return payload || { theme: {}, items: [] };
+}
+
+function openRankingReel(payload) {
+  rankingReelPayload = normalizeRankingPayload(payload);
+  if (rankingReelWindow && !rankingReelWindow.isDestroyed()) {
+    if (rankingReelWindow.isMinimized()) rankingReelWindow.restore();
+    rankingReelWindow.focus();
+    rankingReelWindow.webContents.send('ranking-reel-data', rankingReelPayload);
+    return Promise.resolve();
   }
-  trendingReelWindow = new BrowserWindow({
-    width: 405,
-    height: 720,
-    resizable: true,
-    minimizable: true,
-    maximizable: false,
-    alwaysOnTop: true,
-    title: 'GitHub 趋势动画 · 竖屏录制',
-    backgroundColor: '#070912',
-    webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
-    },
-  });
-  trendingReelWindow.setAspectRatio(9 / 16);
-  trendingReelWindow.loadFile('trending-reel.html');
-  trendingReelWindow.on('closed', () => {
-    trendingReelWindow = null;
-    trendingReelPayload = null;
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    rankingReelWindow = new BrowserWindow({
+      width: 405,
+      height: 720,
+      resizable: true,
+      minimizable: true,
+      maximizable: false,
+      alwaysOnTop: true,
+      title: '排名动画 · 竖屏录制',
+      backgroundColor: '#070912',
+      webPreferences: {
+        nodeIntegration: true,
+        contextIsolation: false,
+      },
+    });
+    rankingReelWindow.setAspectRatio(9 / 16);
+    rankingReelWindow.loadFile('ranking-reel.html');
+    rankingReelWindow.on('closed', () => {
+      rankingReelWindow = null;
+      rankingReelPayload = null;
+    });
+    ipcMain.once('ranking-reel-ready', done);
+    rankingReelWindow.webContents.once('did-finish-load', () => {
+      setTimeout(done, 400);
+    });
   });
 }
 
-function sendTrendingReelCmd(cmd) {
-  if (trendingReelWindow && !trendingReelWindow.isDestroyed()) {
-    trendingReelWindow.webContents.send('trending-reel-cmd', cmd);
+function sendRankingReelCmd(cmd) {
+  if (rankingReelWindow && !rankingReelWindow.isDestroyed()) {
+    rankingReelWindow.webContents.send('ranking-reel-cmd', cmd);
     return true;
   }
   return false;
 }
 
+ipcMain.on('ranking-reel-ready', (event) => {
+  if (rankingReelPayload) {
+    event.sender.send('ranking-reel-data', rankingReelPayload);
+  }
+});
+
+// 兼容旧通道名
 ipcMain.on('trending-reel-ready', (event) => {
-  if (trendingReelPayload) {
-    event.sender.send('trending-reel-data', trendingReelPayload);
+  if (rankingReelPayload) {
+    event.sender.send('ranking-reel-data', rankingReelPayload);
+  }
+});
+
+ipcMain.handle('ranking-open-reel', async (event, payload) => {
+  await openRankingReel(payload);
+  return { ok: true };
+});
+
+ipcMain.handle('ranking-reel-cmd', async (event, cmd) => {
+  return { ok: sendRankingReelCmd(cmd) };
+});
+
+ipcMain.handle('ranking-export-video', async (event, payload) => {
+  const data = normalizeRankingPayload(payload);
+  if (!Array.isArray(data.items) || !data.items.length) {
+    return { ok: false, error: '没有可导出的数据' };
+  }
+
+  const defaultDir = path.join(os.homedir(), 'Documents', 'DevTools', 'Rankings');
+  try { fs.mkdirSync(defaultDir, { recursive: true }); } catch (_) { /* ignore */ }
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const titleSafe = String(data.theme?.title || 'ranking').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+  const result = await dialog.showSaveDialog({
+    title: '导出排名动画视频',
+    defaultPath: path.join(defaultDir, `${titleSafe}-${stamp}.mp4`),
+    filters: [{ name: 'MP4 视频', extensions: ['mp4'] }],
+  });
+  if (result.canceled || !result.filePath) {
+    return { ok: false, canceled: true };
+  }
+
+  const sender = event.sender;
+  const progress = (msg) => {
+    try { sender.send('ranking-export-progress', msg); } catch (_) { /* ignore */ }
+  };
+
+  try {
+    // 先载入数据但不自动播放，避免导出片头杂帧
+    const prep = { ...data, __noAutoplay: true };
+    await openRankingReel(prep);
+    await new Promise((r) => setTimeout(r, 300));
+    const out = await exportRankingVideo({
+      win: rankingReelWindow,
+      filePath: result.filePath,
+      resolveFfmpegPath,
+      sendCmd: sendRankingReelCmd,
+      fps: 30,
+      onProgress: progress,
+    });
+    try {
+      if (rankingReelWindow && !rankingReelWindow.isDestroyed()) {
+        rankingReelWindow.setSize(405, 720);
+        const replay = { ...rankingReelPayload };
+        delete replay.__noAutoplay;
+        rankingReelPayload = replay;
+        rankingReelWindow.webContents.send('ranking-reel-data', rankingReelPayload);
+      }
+    } catch (_) { /* ignore */ }
+    return out;
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
   }
 });
 
 ipcMain.handle('github-open-trending-reel', async (event, payload) => {
-  openTrendingReel(payload);
+  await openRankingReel(payload);
   return { ok: true };
 });
 
 ipcMain.handle('github-trending-reel-cmd', async (event, cmd) => {
-  return { ok: sendTrendingReelCmd(cmd) };
+  return { ok: sendRankingReelCmd(cmd) };
 });
 
 // 每日 / 近期 AI 相关热门开源：趋势榜过滤 + GitHub Search 合并

@@ -1,8 +1,10 @@
 const TOOLS = [
   { id: 'generator', icon: '🔑', label: '生成器', shortcut: 'Ctrl+1' },
   { id: 'recorder', icon: '📹', label: '屏幕录制', shortcut: 'Ctrl+2' },
+  { id: 'folder-size', icon: '📁', label: '占用分析' },
   { id: 'baota', icon: '🖥️', label: '宝塔面板', shortcut: 'Ctrl+3' },
   { id: 'trending', icon: '🔥', label: 'GitHub趋势', shortcut: 'Ctrl+4' },
+  { id: 'ranking', icon: '🏆', label: '排名动画' },
   { id: 'color', icon: '🎨', label: '颜色工具', shortcut: 'Ctrl+5' },
   { id: 'json', icon: '📄', label: 'JSON工具', shortcut: 'Ctrl+6' },
   { id: 'crypto', icon: '🔐', label: '加密工具', shortcut: 'Ctrl+7' },

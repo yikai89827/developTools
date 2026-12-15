@@ -18,10 +18,12 @@ const { initAlgorithmVisualizer } = require('./js/tools/algorithm-visualizer');
 const { initDesignPatterns } = require('./js/tools/design-patterns');
 const { initLeetcodeDaily } = require('./js/tools/leetcode-daily');
 const { initGithubTrending } = require('./js/tools/github-trending');
+const { initRankingReelTool } = require('./js/tools/ranking-reel');
 const { initTechDaily } = require('./js/tools/tech-daily');
 const { initPetTool } = require('./js/tools/pet');
 const { initScreenRecorder } = require('./js/tools/screen-recorder');
 const { initBaotaTool } = require('./js/tools/baota');
+const { initFolderSizeTool } = require('./js/tools/folder-size');
 
 document.addEventListener('DOMContentLoaded', () => {
   initSidebar();
@@ -44,8 +46,10 @@ document.addEventListener('DOMContentLoaded', () => {
   initDesignPatterns();
   initLeetcodeDaily();
   initGithubTrending();
+  initRankingReelTool();
   initTechDaily();
   initPetTool();
   initScreenRecorder();
   initBaotaTool();
+  initFolderSizeTool();
 });

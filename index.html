@@ -24,6 +24,10 @@
           <span class="label">屏幕录制</span>
           <span class="shortcut">Ctrl+2</span>
         </button>
+        <button class="tool-btn" data-tool="folder-size">
+          <span class="icon">📁</span>
+          <span class="label">占用分析</span>
+        </button>
         <button class="tool-btn" data-tool="baota">
           <span class="icon">🖥️</span>
           <span class="label">宝塔面板</span>
@@ -33,6 +37,10 @@
           <span class="icon">🔥</span>
           <span class="label">GitHub趋势</span>
           <span class="shortcut">Ctrl+4</span>
+        </button>
+        <button class="tool-btn" data-tool="ranking">
+          <span class="icon">🏆</span>
+          <span class="label">排名动画</span>
         </button>
         <button class="tool-btn" data-tool="color">
           <span class="icon">🎨</span>
@@ -1121,6 +1129,30 @@
         </div>
       </div>
 
+      <!-- 通用排名动画模板 -->
+      <div id="ranking-tool" class="tool-panel">
+        <div class="panel-header">
+          <h2>🏆 排名动画</h2>
+          <div class="algo-controls">
+            <select id="ranking-preset" title="选择示例或自定义"></select>
+            <button class="btn btn-primary" id="ranking-play">▶️ 播放动画</button>
+            <button class="btn btn-primary" id="ranking-export" title="自动播放并导出 MP4">🎬 导出视频</button>
+            <button class="btn btn-secondary" id="ranking-replay" title="重播">🔁 重播</button>
+            <button class="btn btn-secondary" id="ranking-pause" title="暂停/继续">⏸️ 暂停</button>
+            <button class="btn btn-secondary" id="ranking-format">✨ 格式化</button>
+            <button class="btn btn-secondary" id="ranking-hint">📋 模板</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="tool-form ranking-tool-form">
+            <p class="screenshot-tip">竖屏揭榜模板：超过 <code>pageSize</code>（默认 8）自动翻页，页间停留约 1.5 秒。点「导出视频」生成 MP4，并随机配一段激昂 BGM。示例数据仅供演示。</p>
+            <div id="ranking-status" class="ranking-status">加载示例中…</div>
+            <label class="ranking-json-label" for="ranking-json">数据 JSON</label>
+            <textarea id="ranking-json" class="ranking-json" spellcheck="false" placeholder="粘贴或编辑排名数据 JSON…"></textarea>
+          </div>
+        </div>
+      </div>
+
       <div id="pet-tool" class="tool-panel">
         <div class="panel-header">
           <h2>🐶 桌面宠物</h2>
@@ -1192,6 +1224,69 @@
               <button type="button" class="btn btn-secondary baota-shortcut" data-path="/xterm">⌨️ 终端</button>
               <button type="button" class="btn btn-secondary baota-shortcut" data-path="/files">📁 文件管理</button>
               <button type="button" class="btn btn-secondary baota-shortcut" data-path="/site/node">🟢 Node 项目</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 文件夹占用分析 -->
+      <div id="folder-size-tool" class="tool-panel">
+        <div class="panel-header">
+          <h2>📁 文件夹占用分析</h2>
+        </div>
+        <div class="panel-body">
+          <div class="folder-size-tool-content">
+            <div class="folder-size-section">
+              <h3>选择目录</h3>
+              <p class="screenshot-tip">手动扫描一次，不会实时监控。按文件逻辑大小统计，不跟随符号链接；列表仅显示不小于 1 MB 的直接子项。</p>
+              <div class="folder-size-picker">
+                <input type="text" id="folder-size-path" placeholder="选择或输入文件夹完整路径" />
+                <button type="button" class="btn btn-secondary" id="folder-size-select">选择文件夹</button>
+                <button type="button" class="btn btn-secondary" id="folder-size-add-favorite">收藏当前</button>
+                <button type="button" class="btn btn-primary" id="folder-size-analyze">开始分析</button>
+              </div>
+              <div class="folder-size-status" id="folder-size-status">请选择要分析的文件夹。</div>
+            </div>
+
+            <div class="folder-size-section">
+              <h3>常用文件夹</h3>
+              <div class="folder-size-favorites" id="folder-size-favorites"></div>
+            </div>
+
+            <div class="folder-size-section" id="folder-size-history-section" hidden>
+              <h3>占用变化趋势 <span class="folder-size-section-note" id="folder-size-history-count"></span></h3>
+              <div class="folder-size-chart-wrap">
+                <canvas id="folder-size-chart"></canvas>
+              </div>
+              <div class="folder-size-history-header">
+                <span>扫描时间</span><span>总占用</span><span>较上次</span>
+              </div>
+              <div id="folder-size-history-list"></div>
+            </div>
+
+            <div id="folder-size-results" hidden>
+              <div class="folder-size-summary">
+                <div class="folder-size-summary-label">所选文件夹总占用</div>
+                <div class="folder-size-total" id="folder-size-total">--</div>
+                <div class="folder-size-analyzed-path" id="folder-size-analyzed-path"></div>
+                <div class="folder-size-meta" id="folder-size-meta"></div>
+              </div>
+
+              <div class="folder-size-section">
+                <h3>子文件夹 <span class="folder-size-section-note">（含内部全部文件）</span></h3>
+                <div class="folder-size-result-header">
+                  <span>名称</span><span>占用空间</span><span>占比</span>
+                </div>
+                <div id="folder-size-folders"></div>
+              </div>
+
+              <div class="folder-size-section">
+                <h3>子文件 <span class="folder-size-section-note">（仅当前目录下的文件）</span></h3>
+                <div class="folder-size-result-header">
+                  <span>名称</span><span>占用空间</span><span>占比</span>
+                </div>
+                <div id="folder-size-files"></div>
+              </div>
             </div>
           </div>
         </div>

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "bgm-01-rise",
+    "file": "bgm-01-rise.mp3",
+    "name": "Rise",
+    "bpm": 128,
+    "durationSec": 15
+  },
+  {
+    "id": "bgm-02-charge",
+    "file": "bgm-02-charge.mp3",
+    "name": "Charge",
+    "bpm": 140,
+    "durationSec": 13.71
+  },
+  {
+    "id": "bgm-03-triumph",
+    "file": "bgm-03-triumph.mp3",
+    "name": "Triumph",
+    "bpm": 120,
+    "durationSec": 16
+  },
+  {
+    "id": "bgm-04-pulse",
+    "file": "bgm-04-pulse.mp3",
+    "name": "Pulse",
+    "bpm": 132,
+    "durationSec": 14.55
+  },
+  {
+    "id": "bgm-05-glory",
+    "file": "bgm-05-glory.mp3",
+    "name": "Glory",
+    "bpm": 124,
+    "durationSec": 15.48
+  }
+]
