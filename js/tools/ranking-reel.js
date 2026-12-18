@@ -95,12 +95,8 @@ function initRankingReelTool() {
         exportBtn.textContent = '⏳ 导出中…';
       }
       if (playBtn) playBtn.disabled = true;
-      setStatus('准备导出：请选择保存路径…');
+      setStatus('准备导出到 D:\\屏幕录制 …');
       const resp = await ipcRenderer.invoke('ranking-export-video', data);
-      if (resp?.canceled) {
-        setStatus('已取消导出');
-        return;
-      }
       if (!resp?.ok) {
         setStatus(`❌ 导出失败：${resp?.error || '未知错误'}`, true);
         return;

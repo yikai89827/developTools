@@ -1896,18 +1896,11 @@ ipcMain.handle('ranking-export-video', async (event, payload) => {
     return { ok: false, error: '没有可导出的数据' };
   }
 
-  const defaultDir = path.join(os.homedir(), 'Documents', 'DevTools', 'Rankings');
+  const defaultDir = 'D:\\屏幕录制';
   try { fs.mkdirSync(defaultDir, { recursive: true }); } catch (_) { /* ignore */ }
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const titleSafe = String(data.theme?.title || 'ranking').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
-  const result = await dialog.showSaveDialog({
-    title: '导出排名动画视频',
-    defaultPath: path.join(defaultDir, `${titleSafe}-${stamp}.mp4`),
-    filters: [{ name: 'MP4 视频', extensions: ['mp4'] }],
-  });
-  if (result.canceled || !result.filePath) {
-    return { ok: false, canceled: true };
-  }
+  const filePath = path.join(defaultDir, `${titleSafe}-${stamp}.mp4`);
 
   const sender = event.sender;
   const progress = (msg) => {
@@ -1921,7 +1914,7 @@ ipcMain.handle('ranking-export-video', async (event, payload) => {
     await new Promise((r) => setTimeout(r, 300));
     const out = await exportRankingVideo({
       win: rankingReelWindow,
-      filePath: result.filePath,
+      filePath,
       resolveFfmpegPath,
       sendCmd: sendRankingReelCmd,
       fps: 30,

@@ -107,9 +107,8 @@ function formatMetric(item) {
 }
 
 function shortDesc(text) {
-  const s = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!s) return '';
-  return s.length > 28 ? s.slice(0, 28) + '…' : s;
+  // 完整展示，由卡片自动增高换行；仅做空白归一
+  return String(text || '').replace(/\s+/g, ' ').trim();
 }
 
 function pad(n) {
