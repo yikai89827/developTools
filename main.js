@@ -9,6 +9,7 @@ const { registerIpcHandlers: registerRecorderHandlers, setMainWindow: setRecorde
 const { registerFolderSizeHandlers } = require('./js/folder-size/folder-size');
 const { githubToRankingPayload } = require('./js/ranking/github-adapter');
 const { exportRankingVideo } = require('./js/ranking/export-video');
+const { exportBananaVideo } = require('./js/banana/export-video');
 const os = require('os');
 
 // 吞掉子进程管道关闭后的 write EOF，避免弹主进程崩溃框
@@ -56,6 +57,7 @@ let newsReaderReady = false;
 let newsReaderQueue = [];
 let rankingReelWindow = null;
 let rankingReelPayload = null;
+let bananaAnchorWindow = null;
 
 const NEWS_CONFIG_FILE = path.join(
   (process.env.APPDATA || process.env.HOME || '.'),
@@ -1942,6 +1944,124 @@ ipcMain.handle('github-open-trending-reel', async (event, payload) => {
 
 ipcMain.handle('github-trending-reel-cmd', async (event, cmd) => {
   return { ok: sendRankingReelCmd(cmd) };
+});
+
+function openBananaAnchor() {
+  if (bananaAnchorWindow && !bananaAnchorWindow.isDestroyed()) {
+    if (bananaAnchorWindow.isMinimized()) bananaAnchorWindow.restore();
+    bananaAnchorWindow.focus();
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    bananaAnchorWindow = new BrowserWindow({
+      width: 405,
+      height: 720,
+      resizable: true,
+      minimizable: true,
+      maximizable: false,
+      alwaysOnTop: true,
+      title: '香蕉主播 · 口播',
+      backgroundColor: '#00c853',
+      webPreferences: {
+        nodeIntegration: true,
+        contextIsolation: false,
+      },
+    });
+    bananaAnchorWindow.setAspectRatio(9 / 16);
+    bananaAnchorWindow.loadFile('banana-anchor.html');
+    bananaAnchorWindow.on('closed', () => {
+      bananaAnchorWindow = null;
+    });
+    ipcMain.once('banana-anchor-ready', done);
+    bananaAnchorWindow.webContents.once('did-finish-load', () => {
+      setTimeout(done, 400);
+    });
+  });
+}
+
+function sendBananaCmd(cmd) {
+  if (bananaAnchorWindow && !bananaAnchorWindow.isDestroyed()) {
+    bananaAnchorWindow.webContents.send('banana-anchor-cmd', cmd);
+    return true;
+  }
+  return false;
+}
+
+ipcMain.handle('banana-open', async () => {
+  await openBananaAnchor();
+  return { ok: true };
+});
+
+ipcMain.handle('banana-cmd', async (_e, cmd) => {
+  await openBananaAnchor();
+  return { ok: sendBananaCmd(cmd) };
+});
+
+ipcMain.handle('banana-pick-audio', async () => {
+  const result = await dialog.showOpenDialog({
+    title: '选择口播音频',
+    filters: [
+      { name: '音频', extensions: ['mp3', 'wav', 'm4a', 'ogg', 'aac', 'flac'] },
+    ],
+    properties: ['openFile'],
+  });
+  if (result.canceled || !result.filePaths?.length) {
+    return { ok: false, canceled: true };
+  }
+  const filePath = result.filePaths[0];
+  return { ok: true, path: filePath, name: path.basename(filePath) };
+});
+
+ipcMain.handle('banana-export', async (event, opts = {}) => {
+  const mode = opts.mode === 'script' ? 'script' : 'digits';
+  const text = String(opts.text || '');
+  const copies = Math.max(1, Math.min(50, Number(opts.copies) || 1));
+  const speed = Math.max(0.6, Math.min(3.5, Number(opts.speed) || 1.8));
+  const title = String(opts.title || '香蕉一响快乐登场').trim() || '香蕉一响快乐登场';
+  const defaultDir = 'D:\\屏幕录制';
+  try { fs.mkdirSync(defaultDir, { recursive: true }); } catch (_) { /* ignore */ }
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const titleSafe = title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+  const filePath = path.join(defaultDir, `${titleSafe}-${stamp}.mp4`);
+
+  const sender = event.sender;
+  const progress = (msg) => {
+    try { sender.send('banana-export-progress', msg); } catch (_) { /* ignore */ }
+  };
+
+  try {
+    await openBananaAnchor();
+    await new Promise((r) => setTimeout(r, 300));
+    const out = await exportBananaVideo({
+      win: bananaAnchorWindow,
+      filePath,
+      resolveFfmpegPath,
+      sendCmd: sendBananaCmd,
+      mode,
+      text,
+      copies,
+      speed,
+      title,
+      onProgress: progress,
+    });
+    return out;
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+});
+
+ipcMain.on('banana-anchor-done', (event, info) => {
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('banana-anchor-done', info);
+    }
+  } catch (_) { /* ignore */ }
 });
 
 // 每日 / 近期 AI 相关热门开源：趋势榜过滤 + GitHub Search 合并

@@ -5,6 +5,7 @@ const TOOLS = [
   { id: 'baota', icon: '🖥️', label: '宝塔面板', shortcut: 'Ctrl+3' },
   { id: 'trending', icon: '🔥', label: 'GitHub趋势', shortcut: 'Ctrl+4' },
   { id: 'ranking', icon: '🏆', label: '排名动画' },
+  { id: 'banana', icon: '🍌', label: '香蕉主播' },
   { id: 'color', icon: '🎨', label: '颜色工具', shortcut: 'Ctrl+5' },
   { id: 'json', icon: '📄', label: 'JSON工具', shortcut: 'Ctrl+6' },
   { id: 'crypto', icon: '🔐', label: '加密工具', shortcut: 'Ctrl+7' },

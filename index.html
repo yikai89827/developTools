@@ -42,6 +42,10 @@
           <span class="icon">🏆</span>
           <span class="label">排名动画</span>
         </button>
+        <button class="tool-btn" data-tool="banana">
+          <span class="icon">🍌</span>
+          <span class="label">香蕉主播</span>
+        </button>
         <button class="tool-btn" data-tool="color">
           <span class="icon">🎨</span>
           <span class="label">颜色工具</span>
@@ -1149,6 +1153,39 @@
             <div id="ranking-status" class="ranking-status">加载示例中…</div>
             <label class="ranking-json-label" for="ranking-json">数据 JSON</label>
             <textarea id="ranking-json" class="ranking-json" spellcheck="false" placeholder="粘贴或编辑排名数据 JSON…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div id="banana-tool" class="tool-panel">
+        <div class="panel-header">
+          <h2>🍌 香蕉主播</h2>
+          <div class="algo-controls">
+            <button class="btn btn-primary" id="banana-open">🪟 打开主播</button>
+            <button class="btn btn-primary" id="banana-digits">🔢 读 1–10</button>
+            <button class="btn btn-primary" id="banana-script">🗣️ 读文案</button>
+            <button class="btn btn-secondary" id="banana-audio">🎵 音频嘴型</button>
+            <button class="btn btn-secondary" id="banana-idle">复位</button>
+            <button class="btn btn-primary" id="banana-export">🎬 导出视频</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="tool-form ranking-tool-form">
+            <p class="screenshot-tip">
+              动漫手绘香蕉主播：一字一开合嘴型 + 手势动画，字幕同步，可调语速。
+              导出到 <code>D:\屏幕录制</code>。
+            </p>
+            <div id="banana-status" class="ranking-status">打开主播窗口后即可试听</div>
+            <div id="banana-loop-hint" class="banana-loop-hint">0 字 → 自动嘴型 1 遍 1–10</div>
+            <label class="ranking-json-label" for="banana-video-title">视频标题（画面左上角）</label>
+            <input type="text" id="banana-video-title" class="banana-title-input" maxlength="40" value="香蕉一响快乐登场" placeholder="显示在视频左上角的标题…" />
+            <div class="banana-speed-row">
+              <label for="banana-speed">语速 <span id="banana-speed-label">1.8x</span></label>
+              <input type="range" id="banana-speed" min="0.8" max="3" step="0.1" value="1.8" />
+              <span class="banana-speed-tip">越快一字一拍越短</span>
+            </div>
+            <label class="ranking-json-label" for="banana-script-text">口播文案（任意中文/字母）</label>
+            <textarea id="banana-script-text" class="ranking-json banana-script" spellcheck="false" placeholder="例如：大家好，欢迎来到今天的科技热点…">大家好，香蕉一响快乐登场！今天带你数到十：一二三四五六七八九十。</textarea>
           </div>
         </div>
       </div>
